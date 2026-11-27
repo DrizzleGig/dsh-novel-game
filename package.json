@@ -1,0 +1,17 @@
+﻿{
+  "name": "dsh-novel-game",
+  "version": "0.0.0",
+  "description": "DSH 小说插件·游戏文本：解析用户本地合法取得的游戏文本与字幕，抽取人物与剧情，供同人创作参考（0.0.0 占位，功能开发中）",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js" },
+  "files": ["index.js", "README.md", "LICENSE"],
+  "keywords": ["dsh", "deepseek-harness", "dsh-plugin", "novel", "novel-writing"],
+  "license": "MIT",
+  "author": "DrizzleGig",
+  "repository": { "type": "git", "url": "git+https://github.com/DrizzleGig/dsh-novel-game.git" },
+  "homepage": "https://github.com/DrizzleGig/dsh-novel-game",
+  "bugs": { "url": "https://github.com/DrizzleGig/dsh-novel-game/issues" },
+  "publishConfig": { "registry": "https://registry.npmjs.org/", "access": "public" },
+  "engines": { "node": ">=20" }
+}
