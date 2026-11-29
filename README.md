@@ -111,7 +111,7 @@ npm run check
 
 ## 共同作者
 
-0.3.1 共同作者：[MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
+0.3.2 共同作者：[MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
 
 ## 喜欢它？
 

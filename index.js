@@ -313,5 +313,3 @@ export function apply(ctx) {
     ctx.effect(() => ctx.tools.register(definition));
   }
 }
-
-export default apply;
