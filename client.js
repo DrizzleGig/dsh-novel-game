@@ -35,6 +35,7 @@ window.__ModuleLoader__.load({
         invoke("scenes", [param("options", obj)]),
         invoke("scene", [param("options", obj)]),
         invoke("search", [param("options", obj)]),
+        invoke("routes", [param("options", obj)]),
         invoke("characters", [param("options", obj)]),
         invoke("glossary", [param("options", obj)]),
         invoke("picks", [param("options", obj)]),
@@ -111,6 +112,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = React.useState("");
       const [results, setResults] = React.useState(null);
       const [cast, setCast] = React.useState(null);
+      const [routes, setRoutes] = React.useState(null);
       const [terms, setTerms] = React.useState(null);
       const [picks, setPicks] = React.useState(null);
       const [exported, setExported] = React.useState(null);
@@ -220,6 +222,11 @@ window.__ModuleLoader__.load({
         if (value) setPicks(value);
       }
 
+      async function loadRoutes() {
+        const value = await run(async () => unwrap(await remote.routes(sessionId, { gameId })));
+        if (value) setRoutes(value);
+      }
+
       async function addPick(line) {
         const value = await run(async () => unwrap(await remote.addPick(sessionId, { gameId, kind: "line", refId: line.lineId })));
         if (value) flash("已收进同人准备篮");
@@ -302,6 +309,19 @@ window.__ModuleLoader__.load({
       }
 
       function renderStory() {
+        if (routes) {
+          const titleOf = (id) => routes.nodes.find((node) => node.sceneId === id)?.title ?? id;
+          return h("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
+            h("div", { style: S.row }, h(Btn, { onClick: () => setRoutes(null) }, "← 场景列表"), h("b", null, "路线图")),
+            h("div", { style: S.sub }, `节点 ${routes.nodes.length} · 边 ${routes.edges.length} · 未解析 ${routes.unresolved}`),
+            ...routes.edges.filter((edge) => edge.resolved).slice(0, 80).map((edge, index) => h("div", { key: index, style: S.sub },
+              `${titleOf(edge.from)} → ${titleOf(edge.to)}（${edge.kind === "choice" ? "选项" : "跳转"}：${edge.label}）`,
+            )),
+            h("div", { style: { ...S.row, marginTop: 6 } }, h("b", null, "候选结局")),
+            ...routes.endings.slice(0, 40).map((id) => h("div", { key: id, style: S.sub }, titleOf(id))),
+            h("div", { style: { ...S.sub, marginTop: 6 } }, routes.note ?? ""),
+          );
+        }
         if (detail) {
           return h("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
             h("div", { style: S.row },
@@ -327,6 +347,7 @@ window.__ModuleLoader__.load({
         }
         const items = scenes?.items ?? [];
         return h("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
+          h("div", { style: S.row }, h("span", { style: S.sub }, `共 ${scenes?.total ?? 0} 场`), h(Btn, { onClick: loadRoutes, disabled: busy || !gameId }, "路线图")),
           items.length === 0 ? h("div", { style: S.empty }, "这个游戏还没有可浏览的场景。") : null,
           ...items.map((scene) => h("div", {
             key: scene.sceneId, style: { ...S.card, cursor: "pointer" },

@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 0.2.0 — 2026-11-29
+
+新增 KiriKiri / NScripter 两个 Galgame 引擎、Wolf RPG 文本抢救、剧情路线图与摘录失效标记。
+
+### 新增
+
+- **KiriKiri / KAG**：`.xp3` 归档（XP3 头、zlib/未压缩索引、File/info/data chunk；条目 zlib 解压）＋ `.ks` 剧本（label、文本行、`@jump/@call`、标签剥离、说话人「名字「…」/名字：…」）；散装 `.ks` 与归档内 `.ks` 都读。
+- **NScripter / ONScripter**：`nscript.dat`（逐字节 XOR 0x84）与 `0.txt`/`*.nscript`；`*label`、`select` 选项、`goto/jumpf`、命令白名单（`bg/ld/play/…` 当演出指令跳过）；`.nsa` 记为不支持容器（通常只放图片/音频）。
+- **Wolf RPG Editor（文本抢救）**：检测 `Data/`、`Data.wolf`、`Game.exe`；从 `Data/*.dat`/`*.mps` 里扫描可读文本段（UTF-16LE/UTF-8），标为低置信场景；默认不进可见范围与导出，需 `settings.includeLowConfidence=true`。
+- **剧情路线图**：`game_routes` 工具 + 面板「路线图」；场景为节点，选项/跳转为边，标签解析为场景；未解析边单独计数，候选结局 = 无出边的场景。
+- **摘录失效标记**：`game_pick` 列表对找不到的 `lineId` 标 `stale`（结构变化不再静默丢引用）。
+- **低置信开关**：`includeLowConfidence` 控制 Wolf 抢救文本是否参与浏览/导出。
+
+### 测试
+
+- 18 项全过：新增 XP3 索引/条目、KiriKiri 解析、NScripter XOR 与选项、Wolf 抢救与低置信过滤、路线图、摘录 stale。
+
+### 已知限制
+
+- Wolf 只做文本抢救（`Game.dat` 常见加密，不破解）；`.nsa` 不解包。
+- `.rpyc` 仍不反编译；KiriKiri 的 `[link]` 选项文本未单独建边（只做文本行与 jump）。
+- 大 JSON 仍整文件解析（0.2.1 排流式 tokenizer）。
+
 ## 0.1.0 — 2026-11-29
 
 首个可用版本：本地合法游戏副本的剧情/文本/设定解包，右栏六页面板，三件套单向导出。

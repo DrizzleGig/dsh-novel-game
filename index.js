@@ -270,6 +270,21 @@ const tools = [
     }),
   },
   {
+    name: 'game_routes',
+    description: '剧情路线图：场景节点、选项/跳转边、候选结局；未解析边单独标出。',
+    parameters: {
+      type: 'object',
+      properties: { dir: dirParam, gameId: gameIdParam },
+      required: ['dir', 'gameId'],
+      additionalProperties: false,
+    },
+    output,
+    execute: guarded(async (args, exec) => {
+      const service = await serviceFor(await requireDir(args, exec));
+      return service.routes(args.gameId);
+    }),
+  },
+  {
     name: 'game_export',
     description: '导出三件套到 .dsh-novel-game/exports/：story.md（可给 fanfic /fic import）、canon.json、brief.md。',
     parameters: {

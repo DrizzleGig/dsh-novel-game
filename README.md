@@ -19,7 +19,7 @@ DSH 插件：Host 工具 + 右侧栏六页面板。只处理你自己合法持�
 ## 它不做什么
 
 - 不解析完整游戏代码、不反编译着色器/引擎运行时；只抽「玩家可见内容」。
-- 不解密图片/音频、不复制素材、不生成缩略图（0.1.0）。
+- 不解密图片/音频、不复制素材、不生成缩略图（0.2.0）。
 - 不做盗版下载、不绕过 DRM/在线验证、不处理手游/联机/抽卡的服务端内容。
 - 不写其它 `.dsh-novel-*/` 目录；与 fanfic/kit 只做单向导出。
 
@@ -50,7 +50,9 @@ npm i dsh-novel-game
 | RPG Maker MV / MZ | 0.1.0 | 地图/公共/战斗事件的对白与选项、角色/物品/技能/敌人/系统词条、图片与 BGM 引用 |
 | Ren'Py | 0.1.0 | 明文 `.rpy` 的 label、Character、say、menu、jump/call、scene/show、voice；`.rpa` 内文本条目 |
 | 通用文本嗅探 | 0.1.0 | JSON/CSV/PO/Yarn/Ink/TXT/SRT 里的对话候选（低置信，需核对） |
-| KiriKiri / NScripter / Wolf RPG | 0.2.0 计划 | — |
+| KiriKiri / KAG | 0.2.0 | `.xp3` 归档 + 散装 `.ks`：label、对白、`@jump/@call`、标签剥离 |
+| NScripter / ONScripter | 0.2.0 | `nscript.dat`（XOR）/`0.txt`：对白、`select` 选项、`goto/jumpf`；`.nsa` 报不支持 |
+| Wolf RPG Editor | 0.2.0（文本抢救） | `Data/*.dat` 里可读文本段；低置信，默认不显示/不导出 |
 | Godot / Unity / GameMaker | 0.3.0 计划 | — |
 
 `.rpyc` 编译脚本在 0.1.0 不解反编译：会出现在覆盖率报告里并提示用 `unrpyc` 或提供明文脚本。
@@ -80,6 +82,7 @@ npm i dsh-novel-game
 | `game_detect` | 只探测不写入 |
 | `game_import` / `game_job_status` / `game_cancel_job` | 后台导入与进度 |
 | `game_scenes` / `game_scene` | 场景列表 / 场景台词与选项 |
+| `game_routes` | 剧情路线图（节点/边/候选结局） |
 | `game_search` | 台词与词条检索 |
 | `game_characters` / `game_glossary` | 人物卡草稿 / 词条 |
 | `game_pick` | 同人准备篮（add / list） |
@@ -94,12 +97,13 @@ npm run check
 
 零运行时依赖；纯 Node ESM。
 
-## 已知限制（0.1.0）
+## 已知限制（0.2.0）
 
-- 大 JSON 目前整文件解析（有 32MB 上限），流式 tokenizer 排在 0.2.0。
+- 大 JSON 目前整文件解析（有 32MB 上限），流式 tokenizer 排在 0.2.1。
 - `.rpyc` 不反编译；`.rpa` 只支持受限 pickle 子集（白名单外拒绝）。
 - 不模拟 RPG Maker 的开关/变量；条件页并列展示为候选剧情，不声称实际游玩顺序。
-- Unity / Godot / GameMaker 未支持。
+- Wolf RPG 只做文本抢救（`Game.dat` 常见加密，不破解）；NScripter 的 `.nsa` 不解包。
+- KiriKiri 的 `[link]` 选项没有单独建边；Unity / Godot / GameMaker 未支持。
 
 ## 共同作者
 

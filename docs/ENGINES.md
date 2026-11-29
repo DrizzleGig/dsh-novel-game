@@ -43,9 +43,33 @@
 - SRT：按 cue 合并文本行。
 - 编码：BOM 优先；否则 UTF-8 / GB18030 / Shift-JIS / Big5 里选坏字符最少者。
 
-## 0.2.0 计划
+## KiriKiri / KAG（0.2.0）
 
-- KiriKiri：`.xp3` 索引 + `.ks` 的 KAG 标签。
-- NScripter：`nscript.dat`（XOR 0x84）/ `0.txt`、`arc.nsa`。
-- Wolf RPG：`.wolf` 归档、`Game.dat`、地图/公共事件数据库。
-- 参考：[morkt/GARbro](https://github.com/morkt/GARbro)、[stmkza/xp3.js](https://github.com/stmkza/xp3.js)、[Sinflower/UberWolf](https://github.com/Sinflower/UberWolf)、[danmig06/nscript.dat-tool](https://github.com/danmig06/nscript.dat-tool)。
+- 归档：`.xp3` 头 11 字节 `XP3\r\n \x1a\x8b\x67\x01`，其后 u64 索引偏移；索引多数为 zlib 压缩，少数未压缩（读取时先试 inflate，失败按原文解析）。
+- 索引为 chunk 流：`File`（0x656C6946）chunk 内含 `info`（u16 名称长度 + UTF-16LE 名称 + 文件大小）与 `data`（offset / packedSize / unpackedSize 三个 u64）。
+- 条目：`packedSize === unpackedSize` 视为未压缩，否则 zlib 解压；有 64MB 上限。
+- 剧本：`.ks` 的 `*label`、文本行、`[tag]` 剥离、`@jump/@call target=...`；`@bg` 等演出指令计入未解析。
+- 参考：[stmkza/xp3.js](https://github.com/stmkza/xp3.js)、[morkt/GARbro](https://github.com/morkt/GARbro)。
+- 已知缺口：`[link]` 选项未建边；加密/定制 xp3 只报错。
+
+## NScripter / ONScripter（0.2.0）
+
+- `nscript.dat` 为逐字节 XOR 0x84 的脚本（`*` 0x2A → 0xAE 可作签名）；`0.txt`/`*.nscript` 为明文。
+- 语法：`*label`、`select "文本",*标签,...`、`goto/jumpf`、命令白名单（`bg/ld/play/stop/wait/…`）跳过；文本行剥离 `\n` 等转义。
+- `.nsa` 不解包（通常只放图片/音频），在覆盖率里标「不支持」。
+- 参考：[danmig06/nscript.dat-tool](https://github.com/danmig06/nscript.dat-tool)。
+
+## Wolf RPG Editor（0.2.0，文本抢救）
+
+- 检测：`Data/`、`Data.wolf`、`Game.exe`。
+- `Game.dat` 常见加密，**不破解**；对 `Data/*.dat`、`MapData/*.mps` 做 UTF-16LE / UTF-8 可读文本段扫描（含 CJK 或句末标点/长英文句），去重后作为低置信旁白。
+- 低置信场景默认不参与浏览与导出；`settings.includeLowConfidence=true` 才显示。
+- 参考：[Sinflower/UberWolf](https://github.com/Sinflower/UberWolf)（加密与归档的权威实现；本插件不集成）。
+- 0.2.1 计划：`.wolf` 归档读取与明文 `Game.dat` 的结构化抽取。
+
+## 0.3.0 计划
+
+- Godot：`.pck` + `.tscn/.tres` + 翻译表。
+- Unity：`StreamingAssets` 本地化表、`TextAsset` 内嵌对话。
+- GameMaker：`data.win` 的 `STRG` 字符串表。
+- 参考：[Not-Parker/godot-pck-reader](https://github.com/Not-Parker/godot-pck-reader)、[AssetRipper/AssetRipper](https://github.com/AssetRipper/AssetRipper)、[UnderminersTeam/UndertaleModTool](https://github.com/UnderminersTeam/UndertaleModTool)。
