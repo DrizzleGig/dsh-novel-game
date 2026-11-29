@@ -11,6 +11,7 @@ label start:
     e "快走。"
     menu:
         "追上去":
+            e "你选择追上去。"
             jump chase
         "留下":
             jump stay

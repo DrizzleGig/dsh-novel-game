@@ -97,7 +97,7 @@ npm run check
 
 零运行时依赖；纯 Node ESM。
 
-## 已知限制（0.2.0）
+## 已知限制（0.2.1）
 
 - 大 JSON 目前整文件解析（有 32MB 上限），流式 tokenizer 排在 0.2.1。
 - `.rpyc` 不反编译；`.rpa` 只支持受限 pickle 子集（白名单外拒绝）。

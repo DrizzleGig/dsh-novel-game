@@ -41,9 +41,9 @@ async function requireDir(args, exec) {
   return dir;
 }
 
-async function serviceFor(dir) {
+async function serviceFor(dir, { init = true } = {}) {
   const service = new GameService({ workspace: dir });
-  await service.init();
+  if (init) await service.init();
   return service;
 }
 
@@ -89,7 +89,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = await serviceFor(await requireDir(args, exec), { init: false });
       return service.detect({ gameRoot: path.resolve(args.path) });
     }),
   },
