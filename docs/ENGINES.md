@@ -67,9 +67,24 @@
 - 参考：[Sinflower/UberWolf](https://github.com/Sinflower/UberWolf)（加密与归档的权威实现；本插件不集成）。
 - 0.2.1 计划：`.wolf` 归档读取与明文 `Game.dat` 的结构化抽取。
 
-## 0.3.0 计划
+## Godot（0.3.0）
 
-- Godot：`.pck` + `.tscn/.tres` + 翻译表。
-- Unity：`StreamingAssets` 本地化表、`TextAsset` 内嵌对话。
-- GameMaker：`data.win` 的 `STRG` 字符串表。
-- 参考：[Not-Parker/godot-pck-reader](https://github.com/Not-Parker/godot-pck-reader)、[AssetRipper/AssetRipper](https://github.com/AssetRipper/AssetRipper)、[UnderminersTeam/UndertaleModTool](https://github.com/UnderminersTeam/UndertaleModTool)。
+- `.pck`：magic `GDPC`；v1/v2 头（v2 多 `flags` 与 `file_base`）；条目 `path_len + path + offset/size(u64) + md5[16] + flags(v2)`，路径 4 字节对齐；`flags & 1` 视为加密包，直接拒绝。
+- 散装项目：`project.godot`、`*.tscn`、`*.tres`、`*.csv/.json/.txt/.po`。
+- `.tscn/.tres`：按 `[node name=... type=...]` 分场景，取 `text = "..."`，剥离 BBCode；标低置信（UI 与剧情混排）。
+- CSV/JSON/TXT/PO：走通用嗅探解析。
+- 不做：`.gd` 脚本、`.translation` 二进制、Dialogic 等插件专用格式（0.3.1 评估）。
+
+## Unity（0.3.0，文本文件层）
+
+- 检测：`*_Data/globalgamemanagers`、`*_Data/Managed`、`StreamingAssets`、`UnityPlayer.dll`、`GameAssembly.dll`。
+- 抽取：`*_Data/StreamingAssets/` 下 CSV/TSV/JSON/TXT/PO/XML，按通用嗅探解析；文件名作场景名，标低置信。
+- 不做：`.assets`/AssetBundle/IL2CPP、`TextAsset` 二进制、加密 AB。
+- 参考：[AssetRipper/AssetRipper](https://github.com/AssetRipper/AssetRipper)、[K0lb3/UnityPy](https://github.com/K0lb3/UnityPy)（仅格式参考，不集成）。
+
+## 0.3.1 计划
+
+- GameMaker：`data.win` 的 `STRG` 字符串表与 `CODE` 引用。
+- Godot：Dialogic/自定义对话格式、`.translation`。
+- 检索索引分片 + 流式导出；KiriKiri `[link]` 建边；Wolf 抢救噪声过滤。
+- 参考：[UnderminersTeam/UndertaleModTool](https://github.com/UnderminersTeam/UndertaleModTool)。

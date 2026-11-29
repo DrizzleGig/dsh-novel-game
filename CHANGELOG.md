@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 0.3.0 — 2026-11-29
+
+新增 Godot 与 Unity（文本文件层）两个 P1 引擎，以及摘录改绑。
+
+### 新增
+
+- **Godot**：`.pck` 归档（format v1/v2 头、条目索引、加密包拒绝、64MB 条目上限）＋ 散装 `.tscn/.tres/.csv/.json/.txt/.po`；`text = "..."` 文本按节点分场景，剥离 BBCode；其它文本文件走通用嗅探解析。Godot 场景文本标低置信（UI/对话混排）。
+- **Unity（文本文件层）**：检测 `*_Data/globalgamemanagers`、`Managed`、`UnityPlayer.dll`、`GameAssembly.dll`；读取 `*_Data/StreamingAssets/` 下的 CSV/JSON/TXT/PO/XML 本地化与对话表。序列化资产（`.assets`）、IL2CPP、加密 AB 包明确不支持。
+- **摘录改绑**：`addPick` 记录原文 `quote`；`picks` 对失效摘录按原文找唯一候选；`game_pick action=remap` 把摘录改绑到候选行，不再只能标 stale。
+
+### 测试
+
+- 28 项全过（新增 Godot PCK/`.tscn`、Unity StreamingAssets、摘录改绑）。
+
+### 已知限制
+
+- Godot 场景文本无法区分 UI 与剧情，默认低置信；`[link]`/对话插件（Dialogic 等）未专门解析。
+- Unity 只覆盖文本文件层；`.assets` 里的 TextAsset 不解析。
+- GameMaker（`data.win` STRG）排在 0.3.1。
+- 搜索/导出仍是全量扫描；索引分片与流式导出排在 0.3.1。
+
 ## 0.2.1 — 2026-11-29
 
 修复 Codex 对 0.1.0 代码审查发现的 P0/P1（记录：`docs/REVIEW-0.1.0.md`）。

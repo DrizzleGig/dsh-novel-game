@@ -248,7 +248,8 @@ const tools = [
       properties: {
         dir: dirParam,
         gameId: gameIdParam,
-        action: { type: 'string', enum: ['add', 'list'] },
+        action: { type: 'string', enum: ['add', 'list', 'remap'] },
+        pickId: { type: 'string', description: 'action=remap 时要改绑的摘录 ID' },
         kind: { type: 'string', enum: ['line', 'scene', 'glossary', 'character'] },
         refId: { type: 'string' },
         note: { type: 'string' },
@@ -261,6 +262,7 @@ const tools = [
     execute: guarded(async (args, exec) => {
       const service = await serviceFor(await requireDir(args, exec));
       if (args.action === 'list') return service.picks(args.gameId);
+      if (args.action === 'remap') return service.remapPick(args.gameId, { pickId: args.pickId });
       return service.addPick(args.gameId, {
         kind: args.kind ?? 'line',
         refId: args.refId,
