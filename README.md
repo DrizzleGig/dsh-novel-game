@@ -111,14 +111,12 @@ npm run check
 
 ## 共同作者
 
-[@MiyueWinter](https://github.com/MiyueWinter)
+0.3.1 共同作者：[MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
 
 ## 喜欢它？
 
-- [GitHub](https://github.com/DrizzleGig/dsh-novel-game)
-- [提交 Issue](https://github.com/DrizzleGig/dsh-novel-game/issues)
-- [发起 PR](https://github.com/DrizzleGig/dsh-novel-game/pulls)
+如果「游戏剧情解包」帮你把游戏里的剧情、文本和设定读出来了，欢迎在 [GitHub](https://github.com/DrizzleGig/dsh-novel-game) 点亮 ⭐，也欢迎 [Issue](https://github.com/DrizzleGig/dsh-novel-game/issues) 或 [PR](https://github.com/DrizzleGig/dsh-novel-game/pulls)。
 
 ## 许可证
 
-[MIT](LICENSE)
+MIT License，见 [LICENSE](./LICENSE)。
