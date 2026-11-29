@@ -1,6 +1,6 @@
 {
   "name": "dsh-novel-game",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "DSH 小说插件·游戏剧情：解包本地合法游戏副本中玩家可见的剧情/文本/设定，整理成可浏览、可检索、可摘录的 canon，供同人创作参考；只写 .dsh-novel-game/，游戏目录只读。",
   "type": "module",
   "main": "index.js",
