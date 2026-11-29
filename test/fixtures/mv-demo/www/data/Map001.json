@@ -1,0 +1,35 @@
+{
+  "id": 1,
+  "displayName": "废弃车站",
+  "events": [
+    null,
+    {
+      "id": 1,
+      "name": "EV001",
+      "pages": [
+        {
+          "conditions": { "switch1Valid": false },
+          "list": [
+            { "code": 101, "indent": 0, "parameters": ["Actor1", 0, 0, 2] },
+            { "code": 401, "indent": 0, "parameters": ["别回头，往前走。"] },
+            { "code": 401, "indent": 0, "parameters": ["\\N[2]在后面。"] },
+            { "code": 320, "indent": 0, "parameters": [1, "林队"] },
+            { "code": 401, "indent": 0, "parameters": ["\\N[1]说完就跑了。"] },
+            { "code": 102, "indent": 0, "parameters": [["追上去", "留下"], 0, 0, 2, 0] },
+            { "code": 402, "indent": 1, "parameters": [0] },
+            { "code": 401, "indent": 1, "parameters": ["你追了上去。"] },
+            { "code": 119, "indent": 1, "parameters": ["chase"] },
+            { "code": 402, "indent": 1, "parameters": [1] },
+            { "code": 401, "indent": 1, "parameters": ["你留在了原地。"] },
+            { "code": 404, "indent": 1, "parameters": [] },
+            { "code": 231, "indent": 0, "parameters": [1, "cg_station", 0, 0, 100, 100, 255, 0] },
+            { "code": 241, "indent": 0, "parameters": ["bgm_night", 90, 100, 0] },
+            { "code": 355, "indent": 0, "parameters": ["console.log('x')"] },
+            { "code": 118, "indent": 0, "parameters": ["chase"] },
+            { "code": 401, "indent": 0, "parameters": ["——「终点」"] }
+          ]
+        }
+      ]
+    }
+  ]
+}

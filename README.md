@@ -1,9 +1,27 @@
-﻿# dsh-novel-game
+# dsh-novel-game
 
-DSH 小说插件·游戏文本：解析用户本地合法取得的游戏文本与字幕，抽取人物与剧情，供同人创作参考（0.0.0 占位，功能开发中）
+[![npm version](https://img.shields.io/npm/v/dsh-novel-game.svg)](https://www.npmjs.com/package/dsh-novel-game)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/DrizzleGig/dsh-novel-game.svg)](https://github.com/DrizzleGig/dsh-novel-game/stargazers)
 
-> **0.0.0 占位版本**：仅用于在 npm 与 GitHub 上先行建包（插件市场要求建包满 24 小时后方可提交）。
-> 当前不提供任何功能；正式能力开发中。
+**把本地游戏里「玩家能看到的剧情、文本、设定」整理成可通读、可检索、可摘录的同人 canon 依据。**
+
+DSH 插件：Host 工具 + 右侧栏六页面板。只处理你自己合法持有的本地游戏副本；游戏目录全程只读；只写 `<workspace>/.dsh-novel-game/`。
+
+## 它能做什么
+
+- **认引擎**：RPG Maker MV/MZ、Ren'Py（含 `.rpa` 归档）、以及任意目录的通用文本嗅探（JSON/CSV/PO/Yarn/Ink/TXT）。
+- **读剧情**：按场景读对话、旁白、选项与跳转；每条文本带来源指针（文件 + 结构地址），能回查。
+- **查设定**：人物卡草稿（出场、首现、代表台词）、物品/技能/敌人/UI 词条。
+- **攒依据**：把关键台词收进同人准备篮，加批注与标签。
+- **交出去**：导出 `story.md`（可直接给 `dsh-novel-fanfic` 用 `/fic import` 导入）、`canon.json`、`brief.md` 三件套。
+
+## 它不做什么
+
+- 不解析完整游戏代码、不反编译着色器/引擎运行时；只抽「玩家可见内容」。
+- 不解密图片/音频、不复制素材、不生成缩略图（0.1.0）。
+- 不做盗版下载、不绕过 DRM/在线验证、不处理手游/联机/抽卡的服务端内容。
+- 不写其它 `.dsh-novel-*/` 目录；与 fanfic/kit 只做单向导出。
 
 ## 安装
 
@@ -11,6 +29,88 @@ DSH 小说插件·游戏文本：解析用户本地合法取得的游戏文本�
 npm i dsh-novel-game
 ```
 
-## License
+在 DSH 里启用插件后，右侧栏会出现「游戏」页。
 
-MIT
+## 快速开始
+
+**面板**：右栏「游戏」→ 游戏库填本地游戏目录 → 探测 → 勾选「我合法持有该副本」→ 导入 → 剧情 / 设定 / 检索 / 同人准备。
+
+**对话**：
+
+```text
+帮我看看 D:\Games\某游戏 的剧情，整理成能写同人的资料。
+```
+
+模型会依次调用 `game_detect` → `game_import`（需要 `consent: true`）→ `game_job_status` → `game_scenes` / `game_search` / `game_characters` → `game_export`。
+
+## 支持引擎
+
+| 引擎 | 状态 | 能拿到 |
+|---|---|---|
+| RPG Maker MV / MZ | 0.1.0 | 地图/公共/战斗事件的对白与选项、角色/物品/技能/敌人/系统词条、图片与 BGM 引用 |
+| Ren'Py | 0.1.0 | 明文 `.rpy` 的 label、Character、say、menu、jump/call、scene/show、voice；`.rpa` 内文本条目 |
+| 通用文本嗅探 | 0.1.0 | JSON/CSV/PO/Yarn/Ink/TXT/SRT 里的对话候选（低置信，需核对） |
+| KiriKiri / NScripter / Wolf RPG | 0.2.0 计划 | — |
+| Godot / Unity / GameMaker | 0.3.0 计划 | — |
+
+`.rpyc` 编译脚本在 0.1.0 不解反编译：会出现在覆盖率报告里并提示用 `unrpyc` 或提供明文脚本。
+
+## 数据与边界
+
+```text
+<workspace>/.dsh-novel-game/
+  library.json
+  games/<gameId>/
+    manifest.json          # 引擎、指纹、覆盖率、consent、activeGeneration
+    generations/<gen>/     # 内容哈希分片 + scenes/choices/glossary 聚合
+    picks.jsonl            # 同人准备篮
+    exports/               # story.md / canon.json / brief.md
+```
+
+- 游戏目录只读，不修改、不移动。
+- 导出物不含本机绝对路径。
+- 同一路径重导入复用 `gameId`；改一句台词不会变成新游戏；结构位置不变的行 ID 保持稳定，摘录不会丢。
+- 导入前必须确认「本地合法持有」；没有确认会返回 `CONSENT_REQUIRED`。
+
+## 工具
+
+| 工具 | 作用 |
+|---|---|
+| `game_status` / `game_list` | 状态与游戏列表 |
+| `game_detect` | 只探测不写入 |
+| `game_import` / `game_job_status` / `game_cancel_job` | 后台导入与进度 |
+| `game_scenes` / `game_scene` | 场景列表 / 场景台词与选项 |
+| `game_search` | 台词与词条检索 |
+| `game_characters` / `game_glossary` | 人物卡草稿 / 词条 |
+| `game_pick` | 同人准备篮（add / list） |
+| `game_export` | 导出三件套 |
+
+## 开发
+
+```bash
+npm test        # node --test test/*.test.mjs
+npm run check
+```
+
+零运行时依赖；纯 Node ESM。
+
+## 已知限制（0.1.0）
+
+- 大 JSON 目前整文件解析（有 32MB 上限），流式 tokenizer 排在 0.2.0。
+- `.rpyc` 不反编译；`.rpa` 只支持受限 pickle 子集（白名单外拒绝）。
+- 不模拟 RPG Maker 的开关/变量；条件页并列展示为候选剧情，不声称实际游玩顺序。
+- Unity / Godot / GameMaker 未支持。
+
+## 共同作者
+
+[@MiyueWinter](https://github.com/MiyueWinter)
+
+## 喜欢它？
+
+- [GitHub](https://github.com/DrizzleGig/dsh-novel-game)
+- [提交 Issue](https://github.com/DrizzleGig/dsh-novel-game/issues)
+- [发起 PR](https://github.com/DrizzleGig/dsh-novel-game/pulls)
+
+## 许可证
+
+[MIT](LICENSE)

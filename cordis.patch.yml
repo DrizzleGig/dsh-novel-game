@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-novel-game
+      name: dsh-novel-game
+      config: {}
+    - id: dsh-novel-game-remote
+      name: dsh-novel-game/remote

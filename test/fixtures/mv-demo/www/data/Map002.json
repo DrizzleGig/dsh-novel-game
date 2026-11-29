@@ -1,0 +1,21 @@
+{
+  "id": 2,
+  "displayName": "雾港街道",
+  "events": [
+    null,
+    {
+      "id": 1,
+      "name": "EV002",
+      "pages": [
+        {
+          "conditions": {},
+          "list": [
+            { "code": 105, "indent": 0, "parameters": [] },
+            { "code": 405, "indent": 0, "parameters": ["雾很大。"] },
+            { "code": 405, "indent": 0, "parameters": ["看不见路。"] }
+          ]
+        }
+      ]
+    }
+  ]
+}

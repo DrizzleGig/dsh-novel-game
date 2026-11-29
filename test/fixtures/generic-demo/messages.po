@@ -1,0 +1,6 @@
+msgid "The fog is rising."
+msgstr "雾升起来了。"
+
+msgid "Nobody came back."
+msgstr "没有人回来过。"
+

@@ -1,0 +1,9 @@
+{
+  "gameTitle": "雾港测试",
+  "hasEncryptedImages": false,
+  "hasEncryptedAudio": false,
+  "terms": {
+    "basic": ["物品", "技能", "存档"],
+    "commands": ["战斗", "逃跑"]
+  }
+}

@@ -1,17 +1,88 @@
-﻿{
+{
   "name": "dsh-novel-game",
-  "version": "0.0.0",
-  "description": "DSH 小说插件·游戏文本：解析用户本地合法取得的游戏文本与字幕，抽取人物与剧情，供同人创作参考（0.0.0 占位，功能开发中）",
+  "version": "0.1.0",
+  "description": "DSH 小说插件·游戏剧情：解包本地合法游戏副本中玩家可见的剧情/文本/设定，整理成可浏览、可检索、可摘录的 canon，供同人创作参考；只写 .dsh-novel-game/，游戏目录只读。",
   "type": "module",
   "main": "index.js",
-  "exports": { ".": "./index.js" },
-  "files": ["index.js", "README.md", "LICENSE"],
-  "keywords": ["dsh", "deepseek-harness", "dsh-plugin", "novel", "novel-writing"],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./remote": "./lib/remote.js",
+    "./lib/*": "./lib/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "novel",
+    "game",
+    "fanfic",
+    "rpgmaker",
+    "renpy",
+    "canon"
+  ],
   "license": "MIT",
   "author": "DrizzleGig",
-  "repository": { "type": "git", "url": "git+https://github.com/DrizzleGig/dsh-novel-game.git" },
+  "contributors": [
+    {
+      "name": "MiyueWinter",
+      "email": "mingyue_11129@qq.com",
+      "url": "https://github.com/MiyueWinter"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DrizzleGig/dsh-novel-game.git"
+  },
   "homepage": "https://github.com/DrizzleGig/dsh-novel-game",
-  "bugs": { "url": "https://github.com/DrizzleGig/dsh-novel-game/issues" },
-  "publishConfig": { "registry": "https://registry.npmjs.org/", "access": "public" },
-  "engines": { "node": ">=20" }
+  "bugs": {
+    "url": "https://github.com/DrizzleGig/dsh-novel-game/issues"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-typert-protocol": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-session": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  }
 }
