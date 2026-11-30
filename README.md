@@ -111,9 +111,15 @@ npm run check
 - Godot 场景文本分不清 UI 与剧情（低置信）；Unity 只覆盖 StreamingAssets 文本层；GameMaker 未支持。
 - 搜索/导出仍是全量扫描（索引分片与流式导出排 0.3.1）。
 
+## 和其他小说工具的区别
+
+- game 管本地合法游戏副本的剧情 canon；fanfic 管原著文本 canon；idole 管明星/CP 公开资料。
+- 三者是不同资料来源，不互相替代；game 只读游戏目录，不提供游戏本体或盗版源。
+- **选型页**：<https://drizzlegig.github.io/dsh-novel-kit/>
+
 ## 共同作者
 
-0.4.0 共同作者：[MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
+0.4.1 共同作者：[MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
 
 ## 喜欢它？
 
