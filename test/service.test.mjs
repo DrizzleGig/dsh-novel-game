@@ -119,5 +119,5 @@ test('剧透边界：场景视图与导出都遵守', async () => {
   const exported = await service.export(gameId, { formats: ['story'] });
   const story = await readFile(path.join(workspace, '.dsh-novel-game', exported.files.story), 'utf8');
   assert.ok(!story.includes('雾很大。'), '后文不应出现在导出里');
-  assert.match(story, /前 0 场/);
+  assert.match(story, /前 1 场/);
 });

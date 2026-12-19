@@ -206,25 +206,37 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState("");
       const [error, setError] = useState("");
       const [busy, setBusy] = useState(false);
+      const epoch = useRef(0);
+      const detection = useRef(0);
       const theme = THEMES.find((item) => item.id === themeId) ?? THEMES[0];
 
       useEffect(() => { ensureStyle(); try { localStorage.setItem(THEME_KEY, themeId); } catch { /* ignore */ } }, [themeId]);
-      useEffect(() => { loadStatus(); }, []);
+      useEffect(() => {
+        setTab("library");
+        setJob(null);
+        setStatus(null);
+        changePath("");
+        resetGame("");
+        loadStatus("");
+        return () => { epoch.current++; };
+      }, [sessionId]);
 
       const flash = (message) => { setNotice(message); setTimeout(() => setNotice(""), 2600); };
 
       const run = async (fn, success) => {
         if (!remote) { setError("面板服务未就绪（remote 未挂载）"); return null; }
+        const request = epoch.current;
         setBusy(true); setError("");
         try {
           const value = await fn();
+          if (request !== epoch.current) return null;
           if (success) flash(success);
           return value;
         } catch (e) {
-          setError(String(e?.message ?? e));
+          if (request === epoch.current) setError(String(e?.message ?? e));
           return null;
         } finally {
-          setBusy(false);
+          if (request === epoch.current) setBusy(false);
         }
       };
 
@@ -234,20 +246,33 @@ window.__ModuleLoader__.load({
         if (value) setScenes(offset === 0 ? value : { ...value, items: [...(scenes?.items ?? []), ...value.items] });
       }
 
-      async function loadStatus() {
+      function resetGame(id) {
+        epoch.current++;
+        setBusy(false); setError(""); setNotice("");
+        setGameId(id); setCoverage(null); setDetail(null); setScenes(null); setRoutes(null);
+        setCast(null); setTerms(null); setCastView("cast"); setSceneQuery("");
+        setPicks(null); setExported(null); setResults(null); setQuery("");
+      }
+
+      async function loadStatus(preferred = gameId) {
         const value = await run(async () => unwrap(await remote.status(sessionId)));
         if (!value) return;
         setStatus(value);
-        const nextId = gameId || value.list?.[0]?.gameId || "";
-        if (nextId) {
-          setGameId(nextId);
-          await loadScenes(nextId, 0);
-          setCoverage(value.list?.find((item) => item.gameId === nextId) ?? null);
+        const item = value.list?.find(row => row.gameId === preferred) ?? value.list?.[0];
+        const nextId = item?.gameId ?? "";
+        if (nextId !== gameId || item?.activeGeneration !== scenes?.generation ||
+            value.settings?.includeLowConfidence !== status?.settings?.includeLowConfidence ||
+            value.settings?.spoiler?.mode !== status?.settings?.spoiler?.mode ||
+            value.settings?.spoiler?.maxSceneOrder !== status?.settings?.spoiler?.maxSceneOrder) {
+          resetGame(nextId);
+          if (preferred) setTab("story");
         }
+        setCoverage(item ?? null);
+        if (nextId) await loadScenes(nextId, 0);
       }
 
       useEffect(() => {
-        if (!job || job.status !== "running" || !remote) return undefined;
+        if (!job || !["running", "canceling"].includes(job.status) || !remote) return undefined;
         let timer = null;
         let stopped = false;
         const tick = async () => {
@@ -255,12 +280,14 @@ window.__ModuleLoader__.load({
             const value = unwrap(await remote.jobStatus(sessionId, { jobId: job.jobId }));
             if (stopped) return;
             setJob(value.job);
-            if (value.job.status !== "running") {
+            if (!["running", "canceling"].includes(value.job.status)) {
               if (value.job.status === "done") {
+                await loadStatus(value.job.result?.gameId);
                 setCoverage(value.job.result?.coverage ?? null);
-                await loadStatus();
                 setTab("story");
                 flash("解包完成");
+              } else if (value.job.status === "canceled") {
+                flash("导入已取消");
               } else if (value.job.status === "failed") {
                 setError(value.job.error?.message ?? "解包失败");
               }
@@ -268,45 +295,59 @@ window.__ModuleLoader__.load({
             }
             timer = setTimeout(tick, 700);
           } catch (e) {
-            if (!stopped) setError(String(e?.message ?? e));
+            if (!stopped) {
+              setError(String(e?.message ?? e));
+              timer = setTimeout(tick, 1500);
+            }
           }
         };
         timer = setTimeout(tick, 500);
         return () => { stopped = true; if (timer) clearTimeout(timer); };
-      }, [job?.jobId, job?.status]);
+      }, [sessionId, job?.jobId, job?.status]);
+
+      function changePath(value) {
+        detection.current++;
+        setPathInput(value); setDetected(null); setConsent(false);
+      }
 
       async function doDetect(target) {
         const dir = (target ?? pathInput).trim();
         if (!dir) { setError("先选一个游戏文件夹"); return; }
-        setPathInput(dir);
+        const request = ++detection.current;
+        setDetected(null);
         const value = await run(async () => unwrap(await remote.detect(sessionId, { path: dir })));
-        if (value) setDetected(value);
+        if (value && detection.current === request) setDetected(value);
       }
 
       async function doPick(kind) {
         const value = await run(async () => unwrap(await remote.pickPath(sessionId, { kind })));
         if (!value || value.canceled) return;
         const dir = kind === "file" ? dirName(value.path) : value.path;
-        setPathInput(dir);
+        changePath(dir);
         flash(kind === "file" ? `已选文件 ${baseName(value.path)}，将导入其所在目录` : `已选文件夹 ${baseName(dir)}`);
         await doDetect(dir);
       }
 
       async function doImport() {
+        if (!pathInput.trim()) { setError("先选一个游戏文件夹"); return; }
         if (!consent) { setError("先勾选「我合法持有该游戏副本」"); return; }
         const value = await run(async () => unwrap(await remote.import(sessionId, { path: pathInput.trim(), consent: true, mode })));
         if (value) { setJob({ jobId: value.jobId, status: "running", progress: { phase: "queued" } }); setTab("extract"); }
       }
 
-      async function openScene(sceneId) {
-        const value = await run(async () => unwrap(await remote.scene(sessionId, { gameId, sceneId })));
-        if (value) { setDetail(value); setTab("story"); }
+      async function openScene(sceneId, offset = 0) {
+        const value = await run(async () => unwrap(await remote.scene(sessionId, { gameId, sceneId, offset })));
+        if (value) {
+          setDetail(offset ? { ...value, lines: [...detail.lines, ...value.lines] } : value);
+          setRoutes(null);
+          setTab("story");
+        }
       }
 
-      async function doSearch() {
+      async function doSearch(offset = 0) {
         if (!query.trim()) return;
-        const value = await run(async () => unwrap(await remote.search(sessionId, { gameId, query: query.trim() })));
-        if (value) setResults(value);
+        const value = await run(async () => unwrap(await remote.search(sessionId, { gameId, query: query.trim(), offset })));
+        if (value) setResults(offset ? { ...value, items: [...results.items, ...value.items] } : value);
       }
 
       async function loadRoutes() {
@@ -315,12 +356,19 @@ window.__ModuleLoader__.load({
       }
 
       async function loadCast() {
+        const request = epoch.current;
         const [people, glossary] = await Promise.all([
           run(async () => unwrap(await remote.characters(sessionId, { gameId }))),
           run(async () => unwrap(await remote.glossary(sessionId, { gameId, limit: 300 }))),
         ]);
+        if (request !== epoch.current) return;
         if (people) setCast(people);
         if (glossary) setTerms(glossary);
+      }
+
+      async function moreTerms() {
+        const value = await run(async () => unwrap(await remote.glossary(sessionId, { gameId, offset: terms.items.length, limit: 300 })));
+        if (value) setTerms({ ...value, items: [...terms.items, ...value.items] });
       }
 
       async function loadPicks() {
@@ -343,11 +391,14 @@ window.__ModuleLoader__.load({
         if (value) { setExported(value); flash("已导出三件套"); }
       }
 
-      async function spoilerToHere() {
-        if (!detail) return;
-        const max = detail.scene?.seq ?? 0;
-        const value = await run(async () => unwrap(await remote.saveSettings(sessionId, { spoiler: { mode: "scene", maxSceneOrder: max } })));
-        if (value) { flash(`剧透边界设为第 ${max + 1} 场`); await loadScenes(gameId, 0); }
+      async function updateVisibility(patch) {
+        const value = await run(async () => unwrap(await remote.saveSettings(sessionId, patch)));
+        if (!value) return;
+        resetGame(gameId);
+        setCoverage(current);
+        setStatus(prev => ({ ...prev, settings: value }));
+        await loadScenes(gameId);
+        flash(value.spoiler?.mode === "scene" ? "剧透边界设为第 " + (value.spoiler.maxSceneOrder + 1) + " 场" : "显示范围已更新");
       }
 
       const games = status?.list ?? [];
@@ -377,7 +428,7 @@ window.__ModuleLoader__.load({
           h("div", { className: "g-sub" }, current ? `${current.title} · ${current.engine}` : "把本地游戏读成同人资料"),
         ),
         h("div", { className: "g-grow" }),
-        h("button", { type: "button", className: "g-iconbtn", onClick: loadStatus, title: "刷新" }, "刷新"),
+        h("button", { type: "button", className: "g-iconbtn", onClick: () => loadStatus(), title: "刷新" }, "刷新"),
       );
 
       const tabs = h("div", { className: "g-tabs" },
@@ -397,13 +448,13 @@ window.__ModuleLoader__.load({
                 h("button", { type: "button", className: "g-chip", style: { cursor: "pointer" }, onClick: () => setMode("full") }, mode === "full" ? "全量 ●" : "全量"),
               )),
             h("div", { className: "g-row" },
-              h("input", { className: "g-input", placeholder: "D:\\Games\\某游戏", value: pathInput, onChange: (e) => setPathInput(e.target.value) }),
+              h("input", { className: "g-input", placeholder: "D:\\Games\\某游戏", value: pathInput, onChange: (e) => changePath(e.target.value) }),
             ),
             h("div", { className: "g-row" },
               h(Btn, { onClick: () => doPick("folder"), disabled: busy }, "选择文件夹"),
               h(Btn, { onClick: () => doPick("file"), disabled: busy }, "选择文件"),
               h(Btn, { onClick: () => doDetect(), disabled: busy }, "探测"),
-              h(Btn, { onClick: doImport, disabled: busy || !consent, primary: true }, "导入"),
+              h(Btn, { onClick: doImport, disabled: busy || !consent || !pathInput.trim() || ["running", "canceling"].includes(job?.status), primary: true }, "导入"),
             ),
             h("div", { className: "g-row" },
               h("button", { type: "button", className: `g-switch${consent ? " on" : ""}`, onClick: () => setConsent((v) => !v), "aria-label": "合法持有确认" }),
@@ -419,7 +470,7 @@ window.__ModuleLoader__.load({
           games.length === 0 ? h("div", { className: "g-empty" }, "还没有导入游戏。选文件夹或选文件，探测后勾选确认再导入。") : null,
           ...games.map((item) => h("div", {
             key: item.gameId, className: "g-card click", style: { borderColor: item.gameId === gameId ? theme.accent : theme.border },
-            onClick: () => { setGameId(item.gameId); setDetail(null); setScenes(null); setRoutes(null); loadScenes(item.gameId, 0); setCoverage(item); },
+            onClick: () => { resetGame(item.gameId); setCoverage(item); loadScenes(item.gameId); },
           },
             h("div", { className: "g-row" }, h("b", null, item.title), h("span", { className: "g-chip" }, item.engine), h("span", { className: `g-chip ${item.status === "partial" ? "warn" : "ok"}` }, item.status)),
             h("div", { className: "g-row", style: { marginTop: 5 } },
@@ -484,7 +535,7 @@ window.__ModuleLoader__.load({
               h("b", null, detail.scene?.title ?? ""),
               h("span", { className: "g-chip" }, `${detail.total} 句`),
               h("div", { className: "g-grow" }),
-              h(Btn, { onClick: spoilerToHere, title: "把剧透边界设到这一幕" }, "剧透到此"),
+              h(Btn, { onClick: () => updateVisibility({ spoiler: { mode: "scene", maxSceneOrder: detail.scene.seq } }), title: "把剧透边界设到这一幕" }, "剧透到此"),
             ),
             h("div", { className: "g-list" },
               ...detail.lines.map((line) => h("div", { key: line.lineId, className: "g-line" },
@@ -498,6 +549,7 @@ window.__ModuleLoader__.load({
                   ? h("div", { className: "g-code" }, [line.refs?.voice ? `语音 ${line.refs.voice}` : "", line.refs?.cg ? `CG ${line.refs.cg}` : ""].filter(Boolean).join(" · "))
                   : null,
               )),
+              detail.lines.length < detail.total ? h(Btn, { disabled: busy, onClick: () => openScene(detail.scene.sceneId, detail.lines.length) }, "加载更多台词") : null,
               ...detail.choices.map((choice) => h("div", { key: choice.choiceId, className: "g-quote" },
                 choice.prompt ? h("div", { className: "g-sub" }, choice.prompt) : null,
                 h("div", null, `[选项] ${choice.options.map((option) => option.text).join(" / ")}`),
@@ -511,7 +563,11 @@ window.__ModuleLoader__.load({
             h(Btn, { onClick: loadRoutes, disabled: busy || !gameId }, "路线图"),
           ),
           h("div", { className: "g-row" }, h("span", { className: "g-sub" }, `共 ${scenes?.total ?? 0} 场`), h("span", { className: "g-chip" }, `已加载 ${sceneItems.length}`)),
-          scenes && scenes.items.length === 0 ? h("div", { className: "g-empty" }, "这个游戏还没有可浏览的场景。") : null,
+          h("div", { className: "g-row" },
+            status?.settings?.spoiler?.mode === "scene" ? h(Btn, { disabled: busy, onClick: () => updateVisibility({ spoiler: { mode: "all", maxSceneOrder: null } }) }, "恢复全部剧情") : null,
+            h(Btn, { disabled: busy, onClick: () => updateVisibility({ includeLowConfidence: !status?.settings?.includeLowConfidence }) }, status?.settings?.includeLowConfidence ? "隐藏低置信场景" : "显示低置信场景"),
+          ),
+          scenes && scenes.items.length === 0 ? h("div", { className: "g-empty" }, "当前范围没有可浏览的场景，可检查剧透范围和低置信设置。") : null,
           h("div", { className: "g-list" },
             ...sceneItems.map((scene) => h("div", { key: scene.sceneId, className: "g-card click", onClick: () => openScene(scene.sceneId) },
               h("div", { className: "g-row" }, h("span", { className: "g-chip" }, String((scene.seq ?? 0) + 1)), h("b", { className: "g-grow" }, scene.title)),
@@ -528,17 +584,18 @@ window.__ModuleLoader__.load({
           return h("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
             h("div", { className: "g-row" }, h(Btn, { onClick: () => setCastView("cast") }, "人物"), h(Btn, { primary: true }, "词条"), h("div", { className: "g-grow" }), h("span", { className: "g-chip" }, fmt(terms?.total ?? 0))),
             h("div", { className: "g-list" },
-              ...items.slice(0, 200).map((term) => h("div", { key: term.glossaryId, className: "g-card", style: { padding: "7px 9px" } },
+              ...items.map((term) => h("div", { key: term.glossaryId, className: "g-card", style: { padding: "7px 9px" } },
                 h("div", { className: "g-row" }, h("span", { className: "g-chip" }, term.kind), h("b", null, term.name)),
                 term.description ? h("div", { className: "g-sub", style: { marginTop: 3 } }, term.description) : null,
               )),
+              terms && items.length < terms.total ? h(Btn, { disabled: busy, onClick: moreTerms }, "加载更多词条") : null,
             ),
           );
         }
         return h("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
           h("div", { className: "g-row" }, h(Btn, { primary: true }, "人物"), h(Btn, { onClick: () => setCastView("terms") }, "词条"), h("div", { className: "g-grow" }), h("span", { className: "g-chip" }, fmt(cast?.total ?? 0))),
           h("div", { className: "g-list" },
-            ...(cast?.characters ?? []).slice(0, 60).map((character) => h("div", { key: character.characterId, className: "g-card" },
+            ...(cast?.characters ?? []).map((character) => h("div", { key: character.characterId, className: "g-card" },
               h("div", { className: "g-row" }, h("span", { className: "g-avatar" }, initial(character.name)), h("b", null, character.name), h("span", { className: "g-chip" }, `${character.lineCount} 句`), h("span", { className: "g-chip" }, `出场 ${character.sceneCount}`)),
               character.aliases?.length ? h("div", { className: "g-sub", style: { marginTop: 3 } }, `别名：${character.aliases.join("、")}`) : null,
               ...character.quotes.slice(0, 2).map((quote, index) => h("div", { key: index, className: "g-quote" }, `「${quote.text}」`)),
@@ -550,18 +607,19 @@ window.__ModuleLoader__.load({
       function renderSearch() {
         return h("div", { style: { display: "flex", flexDirection: "column", gap: 8 } },
           h("div", { className: "g-row" },
-            h("input", { className: "g-input", placeholder: "搜台词 / 角色 / 词条，回车", value: query, onChange: (e) => setQuery(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") doSearch(); } }),
-            h(Btn, { onClick: doSearch, disabled: busy, primary: true }, "搜索"),
+            h("input", { className: "g-input", placeholder: "搜台词 / 角色 / 选项 / 词条", value: query, onChange: (e) => { setQuery(e.target.value); setResults(null); }, onKeyDown: (e) => { if (e.key === "Enter") doSearch(); } }),
+            h(Btn, { onClick: () => doSearch(), disabled: busy, primary: true }, "搜索"),
           ),
           results ? h("div", { className: "g-row" }, h("span", { className: "g-sub" }, `命中 ${results.total} 条`), h("span", { className: "g-chip" }, `“${results.query}”`)) : null,
           h("div", { className: "g-list" },
             ...(results?.items ?? []).map((item) => h("div", {
-              key: item.lineId ?? item.glossaryId, className: `g-card${item.kind === "line" ? " click" : ""}`,
-              onClick: () => { if (item.kind === "line") openScene(item.sceneId); },
+              key: item.lineId ?? item.glossaryId ?? (item.choiceId + ':' + item.optionId), className: `g-card${item.sceneId ? " click" : ""}`,
+              onClick: () => { if (item.sceneId) openScene(item.sceneId); },
             },
               h("div", { className: "g-sub" }, `${item.sceneTitle ?? ""}${item.speakerName ? ` · ${item.speakerName}` : ""}`),
               h("div", { style: { marginTop: 3 } }, h(Highlight, { text: item.text ?? `${item.term}：${item.description ?? ""}`, query: query.trim() })),
             )),
+            results && results.items.length < results.total ? h(Btn, { disabled: busy, onClick: () => doSearch(results.items.length) }, "加载更多结果") : null,
           ),
         );
       }
@@ -575,12 +633,13 @@ window.__ModuleLoader__.load({
             ...items.map((pick) => h("div", { key: pick.pickId, className: "g-card" },
               h("div", { className: "g-row" }, h("span", { className: "g-chip" }, pick.kind), isPickStale(pick) ? h("span", { className: "g-chip warn" }, "失效") : null, h("div", { className: "g-grow" }),
                 pick.candidate ? h(Btn, { onClick: () => remap(pick.pickId) }, "改绑") : null),
+              pick.textChanged ? h("div", { className: "g-chip warn" }, "原文已变更，以下为原摘录") : null,
               pick.quote ? h("div", { className: "g-quote" }, `「${pick.quote}」`) : h("div", { className: "g-code" }, pick.refId),
               pick.note ? h("div", { className: "g-sub", style: { marginTop: 3 } }, pick.note) : null,
             )),
           ),
           h("div", { className: "g-card" },
-            h("div", { className: "g-row" }, h("b", null, "导出"), h("span", { className: "g-chip" }, "只写 .dsh-novel-game/exports/")),
+            h("div", { className: "g-row" }, h("b", null, "导出"), h("span", { className: "g-chip" }, "写入当前游戏的 exports 目录")),
             h("div", { className: "g-row", style: { marginTop: 6 } },
               h(Btn, { onClick: doExport, disabled: busy || !gameId, primary: true }, "导出三件套"),
             ),

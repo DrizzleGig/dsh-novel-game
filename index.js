@@ -4,8 +4,7 @@
  * 注册模型工具；所有持久化只写 <workspace>/.dsh-novel-game/。
  * 游戏目录只读；与 fanfic/kit 只做单向导出。
  */
-import path from 'node:path';
-import { access } from 'node:fs/promises';
+import { requireWorkspace } from './lib/core/paths.mjs';
 import { GameService } from './lib/service.mjs';
 import { asErrorPayload } from './lib/core/errors.mjs';
 
@@ -30,21 +29,11 @@ const gameRootParam = {
 const gameIdParam = { type: 'string', description: '游戏 ID（g_ 开头，从 game_list 拿）' };
 
 async function requireDir(args, exec) {
-  const raw = args?.dir ?? exec?.cwd;
-  if (typeof raw !== 'string' || !raw.trim()) throw new Error('dir 不能为空（传工作区绝对路径）');
-  const dir = path.resolve(raw);
-  try {
-    await access(dir);
-  } catch {
-    throw new Error(`dir 不存在：${dir}`);
-  }
-  return dir;
+  return requireWorkspace(args?.dir ?? exec?.cwd);
 }
 
-async function serviceFor(dir, { init = true } = {}) {
-  const service = new GameService({ workspace: dir });
-  if (init) await service.init();
-  return service;
+function serviceFor(workspace) {
+  return new GameService({ workspace });
 }
 
 function guarded(fn) {
@@ -64,7 +53,7 @@ const tools = [
     parameters: { type: 'object', properties: { dir: dirParam }, required: ['dir'], additionalProperties: false },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.status();
     }),
   },
@@ -74,7 +63,7 @@ const tools = [
     parameters: { type: 'object', properties: { dir: dirParam }, required: ['dir'], additionalProperties: false },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.listGames();
     }),
   },
@@ -89,8 +78,8 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec), { init: false });
-      return service.detect({ gameRoot: path.resolve(args.path) });
+      const service = serviceFor(await requireDir(args, exec));
+      return service.detect({ gameRoot: args.path });
     }),
   },
   {
@@ -110,8 +99,8 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
-      return service.startImport({ gameRoot: path.resolve(args.path), consent: args.consent === true, mode: args.mode ?? 'incremental' });
+      const service = serviceFor(await requireDir(args, exec));
+      return service.startImport({ gameRoot: args.path, consent: args.consent === true, mode: args.mode ?? 'incremental' });
     }),
   },
   {
@@ -125,7 +114,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.jobStatus(args.jobId);
     }),
   },
@@ -140,7 +129,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.cancelJob(args.jobId);
     }),
   },
@@ -160,7 +149,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.scenes(args.gameId, { offset: args.offset ?? 0, limit: args.limit ?? 100 });
     }),
   },
@@ -181,7 +170,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.scene(args.gameId, { sceneId: args.sceneId, offset: args.offset ?? 0, limit: args.limit ?? 200 });
     }),
   },
@@ -194,6 +183,7 @@ const tools = [
         dir: dirParam,
         gameId: gameIdParam,
         query: { type: 'string' },
+        offset: { type: 'number' },
         limit: { type: 'number' },
       },
       required: ['dir', 'gameId', 'query'],
@@ -201,8 +191,8 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
-      return service.search(args.gameId, { query: args.query, limit: args.limit ?? 30 });
+      const service = serviceFor(await requireDir(args, exec));
+      return service.search(args.gameId, { query: args.query, offset: args.offset ?? 0, limit: args.limit ?? 30 });
     }),
   },
   {
@@ -216,7 +206,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.characters(args.gameId);
     }),
   },
@@ -229,6 +219,7 @@ const tools = [
         dir: dirParam,
         gameId: gameIdParam,
         kind: { type: 'string' },
+        offset: { type: 'number' },
         limit: { type: 'number' },
       },
       required: ['dir', 'gameId'],
@@ -236,8 +227,8 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
-      return service.glossary(args.gameId, { kind: args.kind, limit: args.limit ?? 100 });
+      const service = serviceFor(await requireDir(args, exec));
+      return service.glossary(args.gameId, { kind: args.kind, offset: args.offset ?? 0, limit: args.limit ?? 100 });
     }),
   },
   {
@@ -260,7 +251,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       if (args.action === 'list') return service.picks(args.gameId);
       if (args.action === 'remap') return service.remapPick(args.gameId, { pickId: args.pickId });
       return service.addPick(args.gameId, {
@@ -282,13 +273,13 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.routes(args.gameId);
     }),
   },
   {
     name: 'game_export',
-    description: '导出三件套到 .dsh-novel-game/exports/：story.md（可给 fanfic /fic import）、canon.json、brief.md。',
+    description: '导出三件套到 .dsh-novel-game/games/<gameId>/exports/：story.md（可给 fanfic /fic import）、canon.json、brief.md。',
     parameters: {
       type: 'object',
       properties: {
@@ -301,7 +292,7 @@ const tools = [
     },
     output,
     execute: guarded(async (args, exec) => {
-      const service = await serviceFor(await requireDir(args, exec));
+      const service = serviceFor(await requireDir(args, exec));
       return service.export(args.gameId, { formats: args.formats ?? ['story', 'canon', 'brief'] });
     }),
   },

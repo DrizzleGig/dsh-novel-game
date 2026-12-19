@@ -1,8 +1,8 @@
 # dsh-novel-game
 
 [![npm version](https://img.shields.io/npm/v/dsh-novel-game.svg)](https://www.npmjs.com/package/dsh-novel-game)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/DrizzleGig/dsh-novel-game.svg)](https://github.com/DrizzleGig/dsh-novel-game/stargazers)
+[![License: MIT](https://img.shields.io/npm/l/dsh-novel-game.svg)](https://github.com/DrizzleGig/dsh-novel-game/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/DrizzleGig/dsh-novel-game.svg?style=social)](https://github.com/DrizzleGig/dsh-novel-game/stargazers)
 
 **把本地游戏里「玩家能看到的剧情、文本、设定」整理成可通读、可检索、可摘录的同人 canon 依据。**
 
@@ -57,7 +57,7 @@ npm i dsh-novel-game
 | Wolf RPG Editor | 0.2.0（文本抢救） | `Data/*.dat` 里可读文本段；低置信，默认不显示/不导出 |
 | Godot | 0.3.0 | `.pck`（v1/v2）与散装 `.tscn/.tres/.csv/.json/.txt`；`text = "..."` 按节点分场景 |
 | Unity | 0.3.0（文本文件层） | `*_Data/StreamingAssets` 下的 CSV/JSON/TXT/PO 本地化与对话表 |
-| GameMaker | 0.3.1 计划 | — |
+| GameMaker | 暂不支持 | — |
 
 `.rpyc` 编译脚本在 0.1.0 不解反编译：会出现在覆盖率报告里并提示用 `unrpyc` 或提供明文脚本。
 
@@ -87,7 +87,7 @@ npm i dsh-novel-game
 | `game_import` / `game_job_status` / `game_cancel_job` | 后台导入与进度 |
 | `game_scenes` / `game_scene` | 场景列表 / 场景台词与选项 |
 | `game_routes` | 剧情路线图（节点/边/候选结局） |
-| `game_search` | 台词与词条检索 |
+| `game_search` | 台词、选项与词条检索 |
 | `game_characters` / `game_glossary` | 人物卡草稿 / 词条 |
 | `game_pick` | 同人准备篮（add / list / remap 改绑失效摘录） |
 | `game_export` | 导出三件套 |
@@ -101,15 +101,15 @@ npm run check
 
 零运行时依赖；纯 Node ESM。
 
-## 已知限制（0.3.0）
+## 已知限制（0.4.2）
 
-- 大 JSON 目前整文件解析（有 32MB 上限），流式 tokenizer 排在 0.3.1。
+- 大 JSON 目前整文件解析（有 32MB 上限）。
 - `.rpyc` 不反编译；`.rpa` 只支持受限 pickle 子集（白名单外拒绝）。
 - 不模拟 RPG Maker 的开关/变量；条件页并列展示为候选剧情，不声称实际游玩顺序。
 - Wolf RPG 只做文本抢救（`Game.dat` 常见加密，不破解）；NScripter 的 `.nsa` 不解包。
 - KiriKiri 的 `[link]` 选项没有单独建边。
 - Godot 场景文本分不清 UI 与剧情（低置信）；Unity 只覆盖 StreamingAssets 文本层；GameMaker 未支持。
-- 搜索/导出仍是全量扫描（索引分片与流式导出排 0.3.1）。
+- 搜索与导出仍需扫描全库，场景详情读取所属分片。
 
 ## 和其他小说工具的区别
 
@@ -119,7 +119,7 @@ npm run check
 
 ## 共同作者
 
-0.4.1 共同作者：[MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
+[@MiyueWinter](https://github.com/MiyueWinter) —— 文案、测试、设计与开发。
 
 ## 喜欢它？
 
