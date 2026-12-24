@@ -34,3 +34,12 @@ test('选择器：脚本包含文件夹/文件两种对话框', async () => {
   assert.match(seen[0], /FolderBrowserDialog/);
   assert.match(seen[1], /OpenFileDialog/);
 });
+
+test('选择器启动失败或输出为空不能伪装为取消，合法路径允许包含取消标记', async () => {
+  for (const error of [new Error('启动失败'), null]) {
+    await assert.rejects(pickPath({ runner: async () => ({ error, stdout: '' }) }), { code: 'IO_ERROR' });
+  }
+  const path = 'D:\\Games\\__CANCEL__\\雾港';
+  const picked = await pickPath({ runner: async () => ({ stdout: path }) });
+  assert.equal(picked.path, path);
+});

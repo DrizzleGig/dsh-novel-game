@@ -35,7 +35,14 @@ test('限制至第一场时，所有人物引文、选项数量和导出与可�
   assert.equal(hit.items[0].kind, 'choice');
   assert.ok(hit.items[0].sceneId);
   assert.ok(JSON.stringify(await svc.characters(gameId)).includes(secret));
+  const refId = (await svc.search(gameId, { query: secret })).items[0].lineId;
+  await svc.addPick(gameId, { refId, note: '后续剧情' });
   await svc.saveSettings({ spoiler: { mode: 'scene', maxSceneOrder: 0 } });
+  const basket = await svc.picks(gameId);
+  assert.equal(basket.hiddenCount, 1);
+  assert.deepEqual(basket.items, []);
+  assert.ok(!JSON.stringify(basket).includes(secret));
+  await assert.rejects(svc.addPick(gameId, { refId }), { code: 'NOT_FOUND' });
   assert.equal((await svc.search(gameId, { query: '特殊选项' })).total, 0);
   assert.ok(!JSON.stringify(await svc.characters(gameId)).includes(secret));
   const { files } = await svc.export(gameId);
@@ -48,6 +55,39 @@ test('限制至第一场时，所有人物引文、选项数量和导出与可�
   assert.equal(canon.counts.choices, 1);
   assert.equal(canon.choices.length, 1);
   assert.equal(canon.scenes[0].choiceCount, 1);
+  await svc.saveSettings({ spoiler: { mode: 'all', maxSceneOrder: null } });
+  assert.equal((await svc.picks(gameId)).items[0].quote, secret);
+});
+
+test('跨页筛选场景，按第 205 句定位，并发摘录去重并保留不同批注', async t => {
+  const { svc, gameRoot, run } = await setup(t);
+  const dir = path.join(gameRoot, 'game');
+  await mkdir(dir);
+  const scenes = Array.from({ length: 121 }, (_, i) => 'label part' + i + ':\n    "引子。"');
+  const lines = Array.from({ length: 205 }, (_, i) => '    "对白第' + (i + 1) + '句。"');
+  await writeFile(path.join(dir, 'story.rpy'), [...scenes, 'label Terminal:', ...lines].join('\n'));
+  const { gameId } = await run();
+  const matches = await svc.scenes(gameId, { query: 'terminal', limit: 1 });
+  assert.equal(matches.total, 1);
+  assert.ok(matches.items[0].seq >= 120);
+  const hit = (await svc.search(gameId, { query: '第205句' })).items[0];
+  const detail = await svc.scene(gameId, hit);
+  assert.equal(detail.offset, 200);
+  assert.equal(detail.lines[4].lineId, hit.lineId);
+  await assert.rejects(svc.scene(gameId, { sceneId: hit.sceneId, lineId: 'missing' }), { code: 'NOT_FOUND' });
+  const pick = { refId: hit.lineId, note: '人物动机', tags: ['伏笔'] };
+  const second = new GameService({ workspace: svc.workspace });
+  const results = await Promise.all([svc.addPick(gameId, pick), second.addPick(gameId, pick)]);
+  assert.equal(results.filter(row => row.duplicate).length, 1);
+  await svc.addPick(gameId, { ...pick, note: '叙述视角' });
+  const { items } = await second.picks(gameId);
+  assert.equal(items.length, 2);
+  assert.notEqual(items[0].pickId, items[1].pickId);
+  assert.equal(items[0].source.sceneTitle, 'Terminal');
+  assert.equal(items[0].source.sceneId, hit.sceneId);
+  assert.equal(items[0].source.relPath, 'game/story.rpy');
+  assert.deepEqual(items.map(item => item.note), ['人物动机', '叙述视角']);
+  assert.deepEqual(items[0].tags, ['伏笔']);
 });
 
 test('默认过滤 Unity 低置信引文，开启后场景保留标记', async t => {

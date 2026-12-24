@@ -23,7 +23,7 @@ async function mount(remote) {
   };
   runInNewContext(await readFile(new URL('../client.js', import.meta.url), 'utf8'), {
     window: { __ModuleLoader__: { load: value => { loader = value; } } },
-    setTimeout() {},
+    setTimeout() {}, clearTimeout() {},
   });
   const ctx = {
     remote: { $mount: async () => {} },
@@ -61,6 +61,20 @@ const defaults = {
   scenes: async () => ({ items: [], total: 0 }),
 };
 
+test('DSH Typert 成功时读取 value 里的游戏库，失败时显示宿主错误', async () => {
+  const { click, find, text } = await mount({
+    status: async () => ({ ok: true, value: await defaults.status() }),
+    scenes: async () => ({ ok: true, value: { items: [], total: 0 } }),
+    detect: async () => ({ ok: false, error: { message: '请输入游戏目录的绝对路径' } }),
+  });
+  await click('刷新');
+  assert.ok(find('A'));
+  await click('导入游戏');
+  find('游戏目录').props.onChange({ target: { value: 'invalid' } });
+  await click('探测');
+  assert.match(text(), /请输入游戏目录的绝对路径/);
+});
+
 test('组件模拟：切换游戏后不会显示旧人物，空路径禁止导入', async () => {
   const { click, find, text } = await mount({
     ...defaults,
@@ -76,8 +90,63 @@ test('组件模拟：切换游戏后不会显示旧人物，空路径禁止导�
   assert.match(text(), /ActorB/);
   assert.doesNotMatch(text(), /ActorA/);
   await click('library');
-  await click('合法持有确认');
+  await click('导入游戏');
+  assert.equal(find('合法持有确认'), undefined);
+  assert.equal(find('导入'), undefined);
+  find('游戏目录').props.onChange({ target: { value: 'D:/demo' } });
   assert.equal(find('导入').props.disabled, true);
+  find('合法持有确认').props.onChange({ target: { checked: true } });
+  assert.equal(find('导入').props.disabled, false);
+  find('游戏目录').props.onChange({ target: { value: 'D:/other' } });
+  assert.equal(find('导入').props.disabled, true);
+});
+
+test('空库点击各页不对空 ID 发起请求', async () => {
+  const calls = [];
+  const { click, text } = await mount(new Proxy({ status: async () => ({ list: [] }) }, {
+    get: (target, key) => target[key] || (() => { calls.push(key); return {}; }),
+  }));
+  await click('刷新');
+  for (const key of ['story', 'search', 'cast', 'prepare']) {
+    await click(key);
+    assert.match(text(), /前往游戏库/);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('切页后场景的迟到响应不会夺走当前页面', async () => {
+  let resolve;
+  const scene = { sceneId: 'sc', seq: 0, title: '车站' };
+  const { click, find } = await mount({
+    ...defaults,
+    scenes: async () => ({ items: [scene], total: 1 }),
+    scene: () => new Promise(done => { resolve = done; }),
+  });
+  await click('刷新');
+  await click('A');
+  assert.equal(find('story').props['aria-current'], 'page');
+  const request = find('sc').props.onClick();
+  await click('search');
+  resolve({ scene, lines: [], choices: [] });
+  await request;
+  assert.equal(find('search').props['aria-current'], 'page');
+});
+
+test('改写检索词后丢弃迟到的旧查询', async () => {
+  let resolve;
+  const { click, find, text } = await mount({
+    ...defaults,
+    search: () => new Promise(done => { resolve = done; }),
+  });
+  await click('刷新');
+  await click('search');
+  const input = value => find('检索内容').props.onChange({ target: { value } });
+  input('旧句');
+  const request = find('搜索').props.onClick();
+  input('新句');
+  resolve({ query: '旧句', total: 1, items: [{ text: '旧句' }] });
+  await request;
+  assert.doesNotMatch(text(), /旧句/);
 });
 
 test('组件模拟：读取第 201–205 句时保留前 200 句', async () => {
